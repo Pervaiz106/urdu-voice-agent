@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: voice-agent-config
+data:
+  LLM_PROVIDER: "groq"
+  LLM_MODEL: "openai/gpt-oss-120b"
+  LLM_FALLBACK_MODEL: "llama-3.3-70b-versatile"
+  STT_LANGUAGE: "ur"
+  PRICE_INPUT_PER_M: "0.15"
+  PRICE_OUTPUT_PER_M: "0.60"

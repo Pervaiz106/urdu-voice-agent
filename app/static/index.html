@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shifa Dental · Voice Receptionist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f6f4; --panel: #ffffff; --ink: #14231d; --muted: #5d6f67; --line: #d9e2dd;
+    --accent: #0f6b4f; --accent-ink: #ffffff; --caller: #e4efe9; --agent: #ffffff;
+    --warn: #9a5b00; --warn-bg: #fff4e0; --bad: #a3271f; --code: #f6f8f7;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1513; --panel: #151f1b; --ink: #e3ece7; --muted: #92a69c; --line: #26352e;
+      --accent: #3fbf8f; --accent-ink: #06130e; --caller: #1d2c26; --agent: #151f1b;
+      --warn: #f2b45a; --warn-bg: #2a2112; --bad: #ff8a80; --code: #101815;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 18px 24px 8px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  header p { margin: 0; color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; padding: 8px 24px 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+
+  #call { display: flex; flex-direction: column; height: calc(100vh - 110px); min-height: 520px; }
+  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 8px 12px; border-radius: 10px; unicode-bidi: plaintext; text-align: start;
+         border: 1px solid var(--line); white-space: pre-wrap; }
+  .msg.caller { align-self: flex-end; background: var(--caller); }
+  .msg.agent { align-self: flex-start; background: var(--agent); }
+  .msg.confirm { border-color: var(--warn); background: var(--warn-bg); }
+  .msg.blocked { border-style: dashed; }
+  .msg.error { color: var(--bad); border-color: var(--bad); }
+  .msg:lang(ur), .urdu { font-family: "Noto Nastaliq Urdu", "IBM Plex Sans", serif; line-height: 2.2; }
+  .meta { font-size: 12px; color: var(--muted); align-self: flex-start; font-variant-numeric: tabular-nums; }
+  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 34ch; }
+
+  #controls { border-top: 1px solid var(--line); padding: 12px; display: grid; gap: 10px; }
+  #quick { display: none; gap: 8px; }
+  #quick.show { display: flex; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  input[type=text] { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+                     background: var(--bg); color: var(--ink); font: inherit; unicode-bidi: plaintext; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+           padding: 9px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .5; cursor: progress; }
+  #mic { width: 52px; height: 52px; border-radius: 50%; padding: 0; flex: none; display: grid; place-items: center;
+         background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  #mic.recording { background: var(--bad); border-color: var(--bad); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--bad) 25%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { #mic.recording { animation: none; } }
+  label.toggle { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  #status { font-size: 13px; color: var(--muted); min-height: 1.5em; }
+
+  #console { display: flex; flex-direction: column; height: calc(100vh - 110px); min-height: 520px; }
+  nav { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { border: 0; border-radius: 0; background: none; padding: 12px 14px; color: var(--muted);
+               border-bottom: 2px solid transparent; }
+  nav button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); }
+  .pane { display: none; padding: 14px; overflow: auto; flex: 1; }
+  .pane.active { display: block; }
+  .call { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+  .call h3 { margin: 0; padding: 8px 10px; font-size: 13px; font-weight: 600; background: var(--code);
+             display: flex; justify-content: space-between; gap: 8px; }
+  .call h3 .ok { color: var(--accent); } .call h3 .fail { color: var(--bad); } .call h3 .wait { color: var(--warn); }
+  pre { margin: 0; padding: 8px 10px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap;
+        word-break: break-word; unicode-bidi: plaintext; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: start; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; }
+  .wrap { overflow-x: auto; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+  dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Shifa Dental Clinic · Voice receptionist</h1>
+  <p>Speak or type in Urdu, Roman Urdu or English.</p>
+</header>
+<main>
+  <section id="call" aria-label="Call">
+    <div id="log" aria-live="polite">
+      <div class="empty" id="empty">Press the microphone and say something like
+        <span class="urdu">«kal 3 baje scaling ka time mil sakta hai?»</span></div>
+    </div>
+    <div id="controls">
+      <div id="quick" role="group" aria-label="Quick answers">
+        <button data-say="ہاں">ہاں · Yes</button>
+        <button data-say="نہیں">نہیں · No</button>
+      </div>
+      <div class="row">
+        <button id="mic" aria-label="Start recording" title="Start recording">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <form id="form" class="row" style="flex:1">
+          <input id="text" type="text" autocomplete="off" placeholder="Type a message…" aria-label="Message">
+          <button class="primary" id="send">Send</button>
+        </form>
+      </div>
+      <div class="row" style="justify-content:space-between">
+        <label class="toggle"><input type="checkbox" id="speak" checked> Read replies aloud</label>
+        <button id="newcall">New call</button>
+      </div>
+      <div id="status" role="status"></div>
+    </div>
+  </section>
+
+  <section id="console" aria-label="Agent console">
+    <nav role="tablist">
+      <button role="tab" aria-selected="true" data-pane="trace">Agent actions</button>
+      <button role="tab" aria-selected="false" data-pane="bookings">Bookings</button>
+      <button role="tab" aria-selected="false" data-pane="handoffs">Handoffs</button>
+      <button role="tab" aria-selected="false" data-pane="metrics">Metrics</button>
+    </nav>
+    <div class="pane active" id="trace"><p class="meta">Tool calls for each turn appear here.</p></div>
+    <div class="pane" id="bookings"></div>
+    <div class="pane" id="handoffs"></div>
+    <div class="pane" id="metrics"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let sessionId = crypto.randomUUID();
+let recorder = null, chunks = [], busy = false;
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function isUrdu(t) { return /[\u0600-\u06FF]/.test(t); }
+
+function addMsg(text, who, extra = "") {
+  $("empty")?.remove();
+  const m = el("div", `msg ${who} ${extra}`.trim(), text);
+  if (isUrdu(text)) m.lang = "ur";
+  $("log").append(m); $("log").scrollTop = $("log").scrollHeight;
+}
+function addMeta(text) { $("log").append(el("div", "meta", text)); $("log").scrollTop = $("log").scrollHeight; }
+function setBusy(on, msg = "") { busy = on; $("send").disabled = on; $("mic").disabled = on && !recorder; $("status").textContent = msg; }
+
+function renderTrace(trace) {
+  const pane = $("trace"); pane.querySelector("p")?.remove();
+  if (!trace.length) return;
+  const group = el("div");
+  for (const t of trace) {
+    const box = el("div", "call"), h = el("h3");
+    if (t.guardrail) { h.append(el("span", null, "guardrail"), el("span", "fail", t.guardrail)); box.append(h); group.append(box); continue; }
+    const r = t.result, state = r === "awaiting confirmation" ? ["wait", "awaiting yes"] : (r && r.ok === false ? ["fail", "error"] : ["ok", "ok"]);
+    h.append(el("span", null, t.tool), el("span", state[0], state[1]));
+    box.append(h, el("pre", null, "args   " + JSON.stringify(t.args, null, 1) + "\nresult " + JSON.stringify(r, null, 1)));
+    group.append(box);
+  }
+  pane.prepend(group);
+}
+
+function table(rows, cols, emptyText) {
+  if (!rows.length) return el("p", "meta", emptyText);
+  const wrap = el("div", "wrap"), t = el("table"), hr = el("tr");
+  cols.forEach(c => hr.append(el("th", null, c))); t.append(hr);
+  rows.forEach(r => { const tr = el("tr"); cols.forEach(c => tr.append(el("td", null, r[c] ?? ""))); t.append(tr); });
+  wrap.append(t); return wrap;
+}
+
+async function refreshPanels() {
+  try {
+    const [b, h, m] = await Promise.all(["bookings", "handoffs", "metrics"].map(p => fetch("/api/" + p).then(r => r.json())));
+    $("bookings").replaceChildren(table(b, ["id", "name", "phone", "service", "date", "time"], "No upcoming bookings yet."));
+    $("handoffs").replaceChildren(table(h, ["id", "reason", "phone", "created_at"], "No open handoffs."));
+    const dl = el("dl");
+    const fmt = { est_cost_per_conversation_usd: v => "$" + v, tool_error_rate: v => (v * 100).toFixed(1) + "%" };
+    for (const [k, v] of Object.entries(m)) {
+      dl.append(el("dt", null, k.replaceAll("_", " ")), el("dd", null, typeof v === "object" ? `p50 ${v.p50} ms · p95 ${v.p95} ms` : (fmt[k] ? fmt[k](v) : v)));
+    }
+    $("metrics").replaceChildren(m.turns ? dl : el("p", "meta", "Metrics appear after the first turn."));
+  } catch { /* panels are informational */ }
+}
+
+function handle(res) {
+  if (res.transcript) addMsg(res.transcript, "caller");
+  addMsg(res.reply, "agent", res.awaiting_confirmation ? "confirm" : (res.blocked ? "blocked" : ""));
+  const m = res.metrics;
+  addMeta(`${m.input_tokens + m.output_tokens} tokens · $${m.cost_usd} · ` +
+          (m.stt_ms ? `speech ${m.stt_ms} ms · ` : "") + `agent ${m.agent_ms} ms` + (m.tts_ms ? ` · voice ${m.tts_ms} ms` : ""));
+  $("quick").classList.toggle("show", res.awaiting_confirmation);
+  renderTrace(res.trace);
+  if (res.audio_b64) new Audio("data:audio/mpeg;base64," + res.audio_b64).play().catch(() => {});
+  refreshPanels();
+}
+
+async function post(url, body, isForm = false) {
+  const r = await fetch(url, isForm ? { method: "POST", body } :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : `Request failed (${r.status})`);
+  return data;
+}
+
+async function sendText(text) {
+  text = text.trim(); if (!text || busy) return;
+  addMsg(text, "caller"); $("text").value = ""; setBusy(true, "Thinking…");
+  try { handle(await post("/api/chat", { session_id: sessionId, text, speak: $("speak").checked })); }
+  catch (e) { addMsg(e.message, "agent", "error"); }
+  finally { setBusy(false); $("text").focus(); }
+}
+
+async function sendAudio(blob) {
+  setBusy(true, "Transcribing and thinking…");
+  const fd = new FormData(); fd.append("session_id", sessionId); fd.append("audio", blob, "turn.webm");
+  try { handle(await post("/api/voice", fd, true)); }
+  catch (e) { addMsg(e.message, "agent", "error"); }
+  finally { setBusy(false); }
+}
+
+$("mic").addEventListener("click", async () => {
+  if (recorder) { recorder.stop(); return; }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    $("status").textContent = "Microphone needs http://localhost or an https:// link. You can still type."; return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recorder = new MediaRecorder(stream); chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      recorder = null; $("mic").classList.remove("recording"); $("mic").setAttribute("aria-label", "Start recording");
+      sendAudio(blob);
+    };
+    recorder.start(); $("mic").classList.add("recording"); $("mic").setAttribute("aria-label", "Stop recording");
+    $("status").textContent = "Listening… press again to send.";
+  } catch { $("status").textContent = "Microphone permission was denied. Allow it in the address bar, or type instead."; }
+});
+
+$("form").addEventListener("submit", e => { e.preventDefault(); sendText($("text").value); });
+$("quick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) sendText(b.dataset.say); });
+$("newcall").addEventListener("click", () => {
+  sessionId = crypto.randomUUID();
+  const fresh = el("div", "empty", "New call started."); fresh.id = "empty";
+  $("log").replaceChildren(fresh);
+  $("quick").classList.remove("show"); $("trace").replaceChildren(el("p", "meta", "Tool calls for each turn appear here."));
+});
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === b.dataset.pane));
+}));
+refreshPanels();
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+# One replica because SQLite is a single-file database. To scale out, move bookings and
+# LangGraph checkpoints to Postgres (PostgresSaver), then raise replicas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voice-agent
+  labels: { app: voice-agent }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # avoid two pods writing the same SQLite file during rollout
+  selector:
+    matchLabels: { app: voice-agent }
+  template:
+    metadata:
+      labels: { app: voice-agent }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 1000
+      containers:
+        - name: voice-agent
+          image: urdu-voice-agent:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: { name: voice-agent-config }
+            - secretRef: { name: voice-agent-secrets }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits: { cpu: "1", memory: "512Mi" }
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: voice-agent-data }

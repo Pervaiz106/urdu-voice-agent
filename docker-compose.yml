@@ -1,0 +1,13 @@
+services:
+  voice-agent:
+    build: .
+    image: urdu-voice-agent:latest
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - agent-data:/data
+    restart: unless-stopped
+
+volumes:
+  agent-data:

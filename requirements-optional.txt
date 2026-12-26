@@ -1,0 +1,5 @@
+# Install only what you use:
+langfuse>=3.0              # tracing (LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY)
+langchain-openai>=1.0      # LLM_PROVIDER=openai     (OPENAI_API_KEY)
+langchain-anthropic>=1.0   # LLM_PROVIDER=anthropic  (ANTHROPIC_API_KEY)
+langchain-google-genai>=2.0  # LLM_PROVIDER=google   (GOOGLE_API_KEY)

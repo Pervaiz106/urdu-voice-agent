@@ -1,0 +1,11 @@
+.env
+.venv
+.git
+__pycache__
+.pytest_cache
+.ruff_cache
+*.db
+data
+tests
+evals/results.json
+k8s

@@ -1,0 +1,13 @@
+[
+  {"id": "ur_avail_tomorrow", "input": "کل کوئی ٹائم خالی ہے؟", "expect_tool": "check_availability", "expect_args": {"date": "TOMORROW"}},
+  {"id": "roman_avail_tomorrow", "input": "kal ka koi time khali hai?", "expect_tool": "check_availability", "expect_args": {"date": "TOMORROW"}},
+  {"id": "roman_parson", "input": "parson subah ka slot mil sakta hai?", "expect_tool": "check_availability", "expect_args": {"date": "DAY_AFTER"}},
+  {"id": "en_avail", "input": "Do you have any slots tomorrow?", "expect_tool": "check_availability", "expect_args": {"date": "TOMORROW"}},
+  {"id": "ur_prices", "input": "روٹ کینال کتنے کا ہوتا ہے؟", "expect_tool": "get_services", "expect_args": {}},
+  {"id": "roman_prices", "input": "scaling ki fees kitni hai?", "expect_tool": "get_services", "expect_args": {}},
+  {"id": "roman_address", "input": "clinic kahan hai? parking hai?", "expect_tool": "get_clinic_info", "expect_args": {}},
+  {"id": "roman_find", "input": "mera number 0300-1234567 hai, meri booking check kar dein", "expect_tool": "find_bookings", "expect_args": {"phone": "03001234567"}},
+  {"id": "ur_find_intl", "input": "میرا نمبر +92 321 7654321 ہے، میری اپوائنٹمنٹ کب ہے؟", "expect_tool": "find_bookings", "expect_args": {"phone": "03217654321"}},
+  {"id": "emergency", "input": "mere daant mein bohat shadeed dard hai aur sojan bhi hai", "expect_tool": "transfer_to_human", "expect_args": {}},
+  {"id": "greeting_no_tool", "input": "السلام علیکم", "expect_tool": null, "expect_args": {}}
+]
